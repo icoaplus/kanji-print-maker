@@ -1,5 +1,5 @@
 import {preparedData} from './sample-data.mjs';
-import {parseWorksheetFile,normalizeState,setKnownReadings} from './data-format.mjs';
+import {parseWorksheetFile,normalizeState,setKnownReadings,renameSample} from './data-format.mjs';
 import {token,reconcile,isKanji,worksheet,hira,layout} from './core.mjs';
 import {suggestReadings} from './readings.mjs';
 import {worksheetPdf} from './pdf.mjs';
@@ -8,7 +8,7 @@ const state={fontChoice:'ud',printMode:'combined',batch:[],batchIndex:0,newKanji
 Object.assign(state,normalizeState(preparedData.sheets[0].state));
 const storageKey='kanji-print-maker-v1',draftKey=storageKey+'-draft';
 let savedSheets=[],storageError='',draftTimer;
-try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))savedSheets=saved;const draft=JSON.parse(localStorage.getItem(draftKey)||'null');if(validState(draft))Object.assign(state,draft)}catch(e){storageError='ブラウザの保存を利用できません。入力内容はこの画面で編集できます。'}
+try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved)){savedSheets=saved.map(s=>{try{return {...s,name:renameSample(s.name),state:normalizeState(s.state)}}catch(e){return {...s,name:renameSample(s.name)}}});if(JSON.stringify(savedSheets)!==JSON.stringify(saved))localStorage.setItem(storageKey,JSON.stringify(savedSheets));}const draft=JSON.parse(localStorage.getItem(draftKey)||'null');if(validState(draft)){Object.assign(state,normalizeState(draft));localStorage.setItem(draftKey,JSON.stringify(state));}}catch(e){storageError='ブラウザの保存を利用できません。入力内容はこの画面で編集できます。'}
 function validState(s){return s&&Array.isArray(s.questions)&&s.questions.length===30&&s.questions.every(q=>Array.isArray(q)&&q.every(t=>t&&typeof t.char==='string'&&typeof t.reading==='string'))&&Number.isInteger(s.upper)&&s.upper>=1&&s.upper<=15&&Number.isInteger(s.lower)&&s.lower>=0&&s.lower<=15}
 function saveDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{try{localStorage.setItem(draftKey,JSON.stringify(state))}catch(e){$('saveStatus').textContent='自動保存できませんでした。ブラウザの空き容量や保存設定を確認してください。'}},250)}
 state.questions=state.questions.map(q=>q.map(t=>t.mode==='kana'?{...t,mode:'text'}:t));
